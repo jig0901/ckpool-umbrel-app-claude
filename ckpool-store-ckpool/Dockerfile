@@ -48,9 +48,19 @@ RUN groupadd -r ckpool && \
 # Copy built binaries from builder stage
 COPY --from=builder /install/usr/local/ /usr/local/
 
-# Create necessary directories
-RUN mkdir -p /var/log/ckpool /etc/ckpool /var/lib/ckpool && \
-    chown -R ckpool:ckpool /var/log/ckpool /var/lib/ckpool
+# Create directories with all subdirectories CKPool needs
+RUN mkdir -p /var/log/ckpool/users \
+             /var/log/ckpool/pool \
+             /var/log/ckpool/block \
+             /var/log/ckpool/share \
+             /var/log/ckpool/auth \
+             /etc/ckpool \
+             /var/lib/ckpool \
+             /tmp/ckpool
+
+# Set proper ownership and permissions
+RUN chown -R ckpool:ckpool /var/log/ckpool /var/lib/ckpool /tmp/ckpool && \
+    chmod -R 755 /var/log/ckpool /tmp/ckpool
 
 # Copy configuration and scripts
 COPY ckpool.conf /etc/ckpool/ckpool.conf
