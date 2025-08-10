@@ -1,0 +1,48 @@
+version: "3.8"
+
+services:
+  app_proxy:
+    environment:
+      APP_HOST: ckpool-store-ckpool_server_1
+      APP_PORT: 3334
+      PROXY_AUTH_ADD: "false"
+
+  server:
+    build: .
+    restart: unless-stopped
+    volumes:
+      - ${APP_DATA_DIR}/config:/etc/ckpool
+      - ${APP_DATA_DIR}/logs:/var/log/ckpool
+      - ${APP_DATA_DIR}/data:/var/lib/ckpool
+    ports:
+      - "3333:3333"  # Stratum mining port
+      - "3334:3334"  # Web interface port
+    environment:
+      - CKPOOL_CONFIG=/etc/ckpool/ckpool.conf
+      - POSTGRES_PASSWORD=${APP_CKPOOL_DB_PASSWORD}
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      default:
+        ipv4_address: ${APP_CKPOOL_IP}
+
+  db:
+    image: postgres:15-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ckpool
+      POSTGRES_USER: ckpool
+      POSTGRES_PASSWORD: ${APP_CKPOOL_DB_PASSWORD}
+      POSTGRES_INITDB_ARGS: "--auth-host=scram-sha-256"
+    volumes:
+      - ${APP_DATA_DIR}/postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ckpool -d ckpool"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+    networks:
+      default:
+        ipv4_address: ${APP_CKPOOL_DB_IP}
